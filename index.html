@@ -1273,6 +1273,7 @@
       const [kusudamaFadeOut, setKusudamaFadeOut] = useState(false);
       const [newRecords, setNewRecords] = useState({ score: false, correct: false, combo: false, time: false });
       const timerRef = useRef(null);
+      const pendingAdvanceRef = useRef(null); // 不正解ポップアップを閉じるまで保留する「次の問題への進行」
       const inputRef = useRef(null);
 
       // WebRTC PeerJS Refs
@@ -1688,6 +1689,7 @@
       };
 
       const endQuiz = (isFinished = false) => {
+        pendingAdvanceRef.current = null;
         setQuizActive(false);
         setUserInputValue("");
         setQuizRecommendedActive(false);
@@ -1891,6 +1893,7 @@
         setCorrectAnswers(0);
         correctAnswersRef.current = 0;
         setQuizFeedback(null);
+        pendingAdvanceRef.current = null;
         setTimeLeft(30);
         setUserInputValue("");
         quizStartTimeRef.current = Date.now();
@@ -1936,13 +1939,31 @@
         const nextTotal = totalQuestions + 1;
         setTotalQuestions(nextTotal);
 
-        setTimeout(() => {
-          if (nextTotal >= maxQuestions) {
-            endQuiz(true);
-          } else {
-            handleNextQuestion(quizQueue, score, combo, correctAnswers);
-          }
-        }, isCorrect ? 1000 : 2000);
+        if (isCorrect) {
+          setTimeout(() => {
+            if (nextTotal >= maxQuestions) {
+              endQuiz(true);
+            } else {
+              handleNextQuestion(quizQueue, score, combo, correctAnswers);
+            }
+          }, 1000);
+        } else {
+          // 不正解ポップアップが出ている間は制限時間タイマーを止めたまま（タイマーは quizFeedback 表示中は進まない）、
+          // 「つぎへ」を押すまで次の問題へは進まない。ポップアップを閉じたときに進行する。
+          pendingAdvanceRef.current = { nextTotal, queue: quizQueue };
+        }
+      };
+
+      // 不正解ポップアップの「つぎへ」：ポップアップを閉じて次の問題へ進み、制限時間を再開する
+      const proceedAfterWrongFeedback = () => {
+        const pending = pendingAdvanceRef.current;
+        if (!pending) return;
+        pendingAdvanceRef.current = null;
+        if (pending.nextTotal >= maxQuestions) {
+          endQuiz(true);
+        } else {
+          handleNextQuestion(pending.queue);
+        }
       };
 
       const handlePrefectureClick = (code) => {
@@ -2401,7 +2422,7 @@
 
                 {/* GAME ACTIVE POPUP FEEDBACK */}
                 {quizActive && !quizFinished && quizFeedback && (
-                  <div className="absolute top-1/2 right-0 -translate-y-1/2 z-50 p-2 text-center w-[55%] sm:w-full max-w-[15rem] sm:max-w-[16rem] pointer-events-none">
+                  <div className={`absolute top-1/2 right-0 -translate-y-1/2 z-50 p-2 text-center w-[55%] sm:w-full max-w-[15rem] sm:max-w-[16rem] ${quizFeedback.correct ? "pointer-events-none" : ""}`}>
                     {quizFeedback.correct ? (
                       <div className="bg-white/95 border-4 border-emerald-400 text-emerald-800 rounded-3xl p-6 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-2 animate-bounce">
                         <div className="text-7xl drop-shadow-md select-none transform scale-110">⭕</div>
@@ -2409,7 +2430,7 @@
                         <p className="text-xs font-bold text-slate-600 mt-1">{quizFeedback.message}</p>
                       </div>
                     ) : (
-                      <div className="bg-white/95 border-4 border-red-400 text-red-800 rounded-2xl p-4 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1 max-w-[90%] mx-auto animate-bounce">
+                      <div className="bg-white/95 border-4 border-red-400 text-red-800 rounded-2xl p-4 shadow-2xl backdrop-blur-md flex flex-col items-center justify-center gap-1 max-w-[90%] mx-auto">
                         <div className="text-5xl drop-shadow-sm select-none">❌</div>
                         <div className="text-slate-400 text-[10px] font-black tracking-widest uppercase mt-0.5"><ruby>正解<rt>せいかい</rt></ruby>は...</div>
                         <h4 className="text-3xl sm:text-4xl font-black text-red-600 drop-shadow-md leading-normal my-0.5 select-all">
@@ -2423,6 +2444,7 @@
                           })()}
                         </h4>
                         <p className="text-xs font-bold text-slate-600 mt-0.5">{quizFeedback.message}</p>
+                        <button onClick={proceedAfterWrongFeedback} className="mt-2 bg-red-500 hover:bg-red-600 active:scale-95 text-white text-lg font-black py-2 px-6 rounded-full shadow-md transition-all">つぎへ ▶</button>
                       </div>
                     )}
                   </div>
