@@ -97,6 +97,31 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    /* ツールチップが画面の左右にはみ出さないようにする */
+    .lock-tooltip {
+      max-width: min(260px, 78vw);
+      white-space: normal;
+    }
+    .lock-tooltip-container:first-child .lock-tooltip {
+      left: 0;
+      transform: translateX(0) translateY(4px);
+    }
+    .lock-tooltip-container:first-child .lock-tooltip::after {
+      left: 28px;
+    }
+    .lock-tooltip-container:last-child .lock-tooltip {
+      left: auto;
+      right: 0;
+      transform: translateX(0) translateY(4px);
+    }
+    .lock-tooltip-container:last-child .lock-tooltip::after {
+      left: auto;
+      right: 28px;
+    }
+    .lock-tooltip-container:first-child:hover .lock-tooltip,
+    .lock-tooltip-container:last-child:hover .lock-tooltip {
+      transform: translateX(0) translateY(0);
+    }
 
     /* フィット表示: 背の低い画面では地図を少し低くして、問題と選択肢がスクロールなしで見えるようにする */
     @media (max-height: 740px) and (max-width: 1023px) {
@@ -2369,7 +2394,7 @@
               <section className={`lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-2 sm:p-3 shadow-sm flex flex-col items-stretch ${quizActive ? 'justify-start gap-1' : 'justify-between'} min-h-[420px] sm:min-h-[500px] relative w-full`}>
                 
                 {quizActive && !quizFinished && (
-                  <div className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-100 py-1 px-2 sm:px-3 -mx-2 sm:-mx-4 mb-1 z-30 w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 transition-all duration-300">
+                  <div className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-100 py-1 px-2 sm:px-3 -mx-2 sm:-mx-3 mb-1 z-30 w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 transition-all duration-300">
                     <div className="flex-1">
                       <p className="text-[11px] text-rose-500 font-black uppercase tracking-wider mb-0.5 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
@@ -2535,7 +2560,7 @@
 
                 {/* Home Page Menu Overlays */}
                 {!quizActive && !quizFinished && (
-                  <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center p-4 text-center z-20 backdrop-blur-xs">
+                  <div className="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 text-center z-50 backdrop-blur-xs">
                     <div className="bg-white border border-slate-200 p-6 rounded-[2rem] max-w-xl w-full shadow-xl animate-fade-in max-h-[92vh] overflow-y-auto my-auto">
                       {(() => {
                         if (tokyoCountKey && mapSet === "tokyo" && REGION_GROUPS[tokyoCountKey]) {
